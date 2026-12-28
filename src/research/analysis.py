@@ -54,24 +54,3 @@ def paired_comparison(a: Sequence[dict], b: Sequence[dict], n_boot: int = 10000,
         "p_value": mcnemar_exact(a_only, b_only),
     }
 
-
-def replay_policy(probe_records: Sequence[dict], high: float, low: float, min_s_rel: float = 0.5,
-                  min_v_agree: float = 0.5) -> list[dict]:
-    """Replay the ACMR stop/abstain policy offline on probe-mode records (two rounds recorded per item).
-
-    Mirrors the router order: abstain if relevance < min_s_rel or C_total < low; stop if C_total >= high
-    and the verifier found no gap; otherwise retrieve once more. The last available round always stops.
-    Used on the dev split only, to choose (high, low) without re-running the language model.
-    """
-    out = []
-    for rec in probe_records:
-        trace = rec['meta']['trace']
-        for k, t in enumerate(trace):
-            last = k == len(trace) - 1
-            abstain = t['s_rel'] < min_s_rel or t['c_total'] < low
-            stop = t['c_total'] >= high and t['v_agree'] >= min_v_agree
-            if abstain or stop or last:
-                out.append({'item_id': rec['item_id'], 'abstained': bool(abstain), 'rounds': k + 1,
-                            'correct': int(t['choice'] == rec['gold']), 'confidence': t['c_total']})
-                break
-    return out

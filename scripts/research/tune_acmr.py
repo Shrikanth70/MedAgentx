@@ -15,7 +15,8 @@ import sys
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
-from src.research.analysis import replay_policy  # noqa: E402
+from src.research.replay import replay_acmr  # noqa: E402
+from src.research.systems import ACMRConfig  # noqa: E402
 from src.research.runner import load_records  # noqa: E402
 
 
@@ -32,7 +33,7 @@ def main() -> None:
         for low in [x / 100 for x in range(0, 71, 2)]:
             if low >= high:
                 continue
-            sim = replay_policy(recs, high=high, low=low)
+            sim = [replay_acmr(r, ACMRConfig(high=high, low=low)) for r in recs]
             answered = [r for r in sim if not r["abstained"]]
             cov = len(answered) / len(sim)
             acc = sum(r["correct"] for r in answered) / len(answered) if answered else 0.0

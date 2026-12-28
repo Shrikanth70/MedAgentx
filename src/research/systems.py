@@ -21,7 +21,7 @@ from src.research.types import Item, Prediction
 SYSTEM_PROMPT = "You are an expert physician answering a medical exam question. Reply with only the letter of the best option."
 VERIFIER_PROMPT = "You are a careful medical fact-checker. Reply with only A or B."
 CLASSIFIER_PROMPT = "You triage medical questions by difficulty. Reply with only A, B or C."
-MAX_CHUNK_CHARS = 700
+MAX_CHUNK_CHARS = 400
 ABSTAIN_ACTIONS = {"HARD_ABSTENTION", "ABSTAIN_INSUFFICIENT_EVIDENCE", "SAFETY_CONSTRAINT"}
 
 
@@ -359,8 +359,10 @@ class ACMRSystem(System):
                     "A) yes\nB) no\nAnswer:", ["A", "B"])
                 m.add(v)
                 v_agree = v.probs["A"]
+                v_tokens = v.prompt_tokens + v.completion_tokens
             else:
                 v_agree = 0.5
+                v_tokens = 0
 
             r_contra = 0.0
             if cfg.use_contra and letter != cb_letter:
@@ -368,9 +370,10 @@ class ACMRSystem(System):
 
             novelty = 1.0 if not prev_ids else len(cur_ids - prev_ids) / max(1, len(cur_ids))
             overlap = 0.0 if not prev_ids else len(cur_ids & prev_ids) / max(1, len(cur_ids))
+            completeness = self._decisiveness(probs)
             c_total = ConfidenceCalculator.calculate_composite_confidence(
                 s_vec=s_vec, s_graph=s_graph, v_agree=v_agree, r_contra=r_contra, s_rel=s_rel,
-                completeness=self._decisiveness(probs), novelty=novelty, contradiction_type="NONE",
+                completeness=completeness, novelty=novelty, contradiction_type="NONE",
                 evidence_count=len(ev))
             delta_c = 0.0 if prev_c is None else round(c_total - prev_c, 4)
 
@@ -383,7 +386,13 @@ class ACMRSystem(System):
             trace.append({"round": rounds, "c_total": c_total, "action": decision.action,
                           "s_vec": round(s_vec, 3), "s_rel": round(s_rel, 3), "s_graph": round(s_graph, 3),
                           "v_agree": round(v_agree, 3), "r_contra": round(r_contra, 3),
-                          "choice": to_label[letter], "llm_confidence": round(probs[letter], 4)})
+                          "choice": to_label[letter], "llm_confidence": round(probs[letter], 4),
+                          # raw signals, kept unrounded so the router can be replayed exactly offline
+                          "raw": {"s_vec": s_vec, "s_rel": s_rel, "s_graph": s_graph, "v_agree": v_agree,
+                                  "r_contra": r_contra, "completeness": completeness, "novelty": novelty,
+                                  "overlap": overlap, "evidence_count": len(ev)},
+                          "cum_prompt_tokens": m.prompt, "cum_completion_tokens": m.completion,
+                          "verifier_tokens": v_tokens})
 
             wants_more = decision.action in ("RETRIEVE_MORE", "TARGETED_RE_RETRIEVE",
                                              "QUERY_REWRITE_RE_RETRIEVE", "RESOLVE_CONTRADICTION")
