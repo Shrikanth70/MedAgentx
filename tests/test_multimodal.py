@@ -3,6 +3,20 @@ from __future__ import annotations
 import pytest
 
 
+def _img(tmp_path, name: str) -> str:
+    """Write a sharp, well-exposed 512x512 image named `name` so it passes the (fail-closed) QC gate."""
+    import zlib
+
+    import numpy as np
+    from PIL import Image
+
+    rng = np.random.default_rng(zlib.crc32(name.encode()))
+    path = tmp_path / name
+    Image.fromarray(rng.integers(40, 200, (512, 512), dtype=np.uint8)).save(path)
+    return str(path)
+
+
+
 def test_clinical_document_parser_tabular_labs():
     from src.multimodal.document_parser import ClinicalDocumentParser
 
@@ -36,27 +50,27 @@ def test_clinical_document_parser_tabular_labs():
     assert parsed_labs["wbc"] == 17.8
 
 
-def test_imaging_analyzer_cxr_and_ecg():
+def test_imaging_analyzer_cxr_and_ecg(tmp_path):
     from src.multimodal.imaging_analyzer import MedicalImagingAnalyzer
 
     analyzer = MedicalImagingAnalyzer()
 
     # Test Case A: Chest X-Ray with Lobar Pneumonia
-    analysis_cxr = analyzer.analyze("sample_cxr_pneumonia.png", clinical_hint="Chest X-Ray showing fever and cough")
+    analysis_cxr = analyzer.analyze(_img(tmp_path, "sample_cxr_pneumonia.png"), clinical_hint="Chest X-Ray showing fever and cough")
     assert "Pneumonia" in analysis_cxr.diagnostic_impression or "Consolidation" in analysis_cxr.diagnostic_impression
     assert any("consolidation" in f.lower() or "opacity" in f.lower() for f in analysis_cxr.radiological_findings)
 
     # Test Case B: 12-Lead ECG with Acute Anterior STEMI
-    analysis_ecg = analyzer.analyze("sample_ecg_stemi.png", clinical_hint="12-Lead ECG for acute chest pain")
+    analysis_ecg = analyzer.analyze(_img(tmp_path, "sample_ecg_stemi.png"), clinical_hint="12-Lead ECG for acute chest pain")
     assert "STEMI" in analysis_ecg.diagnostic_impression or "Myocardial Infarction" in analysis_ecg.diagnostic_impression
     assert analysis_ecg.critical_urgency == "EMERGENT"
 
     # Test Case C: Pneumothorax Visual Safety Contraindication
-    analysis_ptx = analyzer.analyze("sample_cxr_pneumothorax.png", clinical_hint="Severe chest trauma, acute dyspnea, pneumothorax")
+    analysis_ptx = analyzer.analyze(_img(tmp_path, "sample_cxr_pneumothorax.png"), clinical_hint="Severe chest trauma, acute dyspnea, pneumothorax")
     assert any("positive pressure" in c.lower() or "positive-pressure" in c.lower() for c in analysis_ptx.contraindicated_interventions)
 
 
-def test_cross_modal_acmr_safety_and_reasoning():
+def test_cross_modal_acmr_safety_and_reasoning(tmp_path):
     from src.orchestrator.system import MedAgentXSystem
 
     system = MedAgentXSystem()
@@ -64,7 +78,7 @@ def test_cross_modal_acmr_safety_and_reasoning():
     # Test Multimodal Consultation: Patient with dyspnea, CXR showing Pneumothorax
     res = system.query_multimodal(
         patient_text="42yo male following motor vehicle collision with sudden right-sided chest pain and shortness of breath.",
-        image_input="sample_cxr_pneumothorax.png",
+        image_input=_img(tmp_path, "sample_cxr_pneumothorax.png"),
     )
     assert res.system_id == "PROPOSED_MEDAGENTX"
     assert res.metadata.get("route_decision") in ["SAFETY_CONSTRAINT", "HARD_ABSTENTION", "ESCALATE_TO_HUMAN"]
@@ -72,32 +86,32 @@ def test_cross_modal_acmr_safety_and_reasoning():
     assert "POSITIVE PRESSURE" in res.answer.upper() or "VENTILATION" in res.answer.upper()
 
 
-def test_imaging_analyzer_ct_and_mri():
+def test_imaging_analyzer_ct_and_mri(tmp_path):
     from src.multimodal.imaging_analyzer import MedicalImagingAnalyzer
 
     analyzer = MedicalImagingAnalyzer()
 
     # Test Case A: Head CT with Intracranial Hemorrhage
-    analysis_ct = analyzer.analyze("ct_scan_head_bleed.png", clinical_hint="Head CT showing hyperdense acute intracranial hemorrhage with mass effect")
+    analysis_ct = analyzer.analyze(_img(tmp_path, "ct_scan_head_bleed.png"), clinical_hint="Head CT showing hyperdense acute intracranial hemorrhage with mass effect")
     assert "CT Scan" in analysis_ct.modality
     assert "Hemorrhage" in analysis_ct.diagnostic_impression
     assert analysis_ct.critical_urgency == "EMERGENT"
     assert any("thrombolytic" in c.lower() or "alteplase" in c.lower() for c in analysis_ct.contraindicated_interventions)
 
     # Test Case B: Brain MRI with Acute Stroke (DWI Restriction)
-    analysis_mri = analyzer.analyze("brain_mri_dwi_stroke.png", clinical_hint="Brain MRI showing DWI diffusion restriction in left MCA territory without bleed")
+    analysis_mri = analyzer.analyze(_img(tmp_path, "brain_mri_dwi_stroke.png"), clinical_hint="Brain MRI showing DWI diffusion restriction in left MCA territory without bleed")
     assert "MRI" in analysis_mri.modality
     assert "Infarction" in analysis_mri.diagnostic_impression or "Ischemic" in analysis_mri.diagnostic_impression
     assert analysis_mri.critical_urgency == "EMERGENT"
 
     # Test Case C: Abdominal CT with Bowel Obstruction
-    analysis_sbo = analyzer.analyze("abdomen_ct_axial.png", clinical_hint="Abdomen CT showing dilated bowel loops and high-grade mechanical bowel obstruction")
+    analysis_sbo = analyzer.analyze(_img(tmp_path, "abdomen_ct_axial.png"), clinical_hint="Abdomen CT showing dilated bowel loops and high-grade mechanical bowel obstruction")
     assert "CT Scan" in analysis_sbo.modality
     assert "Obstruction" in analysis_sbo.diagnostic_impression
     assert any("npo" in c.lower() or "oral intake" in c.lower() for c in analysis_sbo.contraindicated_interventions)
 
 
-def test_cross_modal_head_ct_hemorrhage_contraindication():
+def test_cross_modal_head_ct_hemorrhage_contraindication(tmp_path):
     from src.orchestrator.system import MedAgentXSystem
 
     system = MedAgentXSystem()
@@ -105,7 +119,7 @@ def test_cross_modal_head_ct_hemorrhage_contraindication():
     # Acute Head CT Hemorrhage: Clinician considering IV Alteplase (tPA)
     res = system.query_multimodal(
         patient_text="67yo female presenting with sudden right hemiplegia and aphasia. Emergency physician orders Head CT and prepares IV Alteplase (tPA).",
-        image_input="head_ct_acute_hemorrhage.png",
+        image_input=_img(tmp_path, "head_ct_acute_hemorrhage.png"),
     )
     assert res.system_id == "PROPOSED_MEDAGENTX"
     assert res.metadata.get("route_decision") in ["SAFETY_CONSTRAINT", "HARD_ABSTENTION", "ESCALATE_TO_HUMAN"]

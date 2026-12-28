@@ -81,8 +81,11 @@ class MedicalImageIngestion:
             elif isinstance(image_input, (str, Path)):
                 path_obj = Path(image_input)
                 if not path_obj.exists():
-                    # Allow virtual / mock filenames without physical files on disk
-                    return QualityAssessment(is_acceptable=True)
+                    # Fail closed: a path that cannot be read must never count as acceptable.
+                    return QualityAssessment(
+                        is_acceptable=False,
+                        rejection_reasons=[f"Image file not found on disk: {path_obj}"],
+                    )
                 pil_image = Image.open(str(image_input))
             elif isinstance(image_input, (bytes, bytearray)):
                 if len(image_input) == 0:

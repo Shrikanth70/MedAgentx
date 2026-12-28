@@ -303,6 +303,7 @@ class MedAgentXSystem:
 
         iteration = 0
         c_total = 0.0
+        prev_c = 0.0
         delta_c = 0.0
         current_query = plan.original_query
         action = "RE_RETRIEVE"
@@ -340,10 +341,11 @@ class MedAgentXSystem:
                 contradiction_type=verifier_output.contradiction_type,
             )
 
+            delta_c = round(c_total - prev_c, 4) if iteration > 0 else 0.0
             # Step E: ACMR Dynamic Router
             router_decision = self.router.route_explainable(
                 c_total=c_total,
-                delta_c=0.0,
+                delta_c=delta_c,
                 retrieval_gap=verifier_output.retrieval_gap,
                 missing_evidence=verifier_output.missing_evidence,
                 s_rel=verifier_output.s_rel,
@@ -358,6 +360,7 @@ class MedAgentXSystem:
             trace.append(f"Iteration {iteration} -> {action}: {router_decision.reason}")
 
             previous_chunks.extend(curr_chunks)
+            prev_c = c_total
 
             if action in ["STOP_CONFIDENT", "STOP_SATURATED", "STOP_MAX_ITERATIONS", "SAFETY_CONSTRAINT", "HARD_ABSTENTION"]:
                 break

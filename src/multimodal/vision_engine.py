@@ -58,7 +58,7 @@ class QwenVLMModel(BaseVisionModel):
         self,
         model_name: str = "qwen3-vl:4b",
         base_url: str | None = None,
-        timeout_seconds: float = 180.0,
+        timeout_seconds: float = 30.0,
         endpoint: str = "/api/chat",
     ):
         self.model_name = model_name
@@ -715,7 +715,7 @@ class PluggableVisionEngine:
         secondary_model: BaseVisionModel | None = None,
         max_retries: int = 3,
         backoff_factor: float = 0.5,
-        timeout_seconds: float = 180.0,
+        timeout_seconds: float = 30.0,
     ):
         self.primary_model = primary_model
         self.secondary_model = secondary_model

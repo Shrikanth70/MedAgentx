@@ -1,0 +1,66 @@
+{
+  "medqa": {
+    "hf_repo": "GBaker/MedQA-USMLE-4-options",
+    "config": null,
+    "revision_sha": "0fb93dd23a7339b6dcd27e241cb9b5eca62d4d18",
+    "license": "MIT (MedQA, Jin et al. 2021)",
+    "splits": {
+      "train": {
+        "rows": 10178,
+        "path": "C:\\medagentx_data\\datasets\\medqa_train.jsonl"
+      },
+      "test": {
+        "rows": 1273,
+        "path": "C:\\medagentx_data\\datasets\\medqa_test.jsonl"
+      }
+    },
+    "downloaded_utc": "2026-12-28T11:14:17+00:00"
+  },
+  "pubmedqa": {
+    "hf_repo": "qiaojin/PubMedQA",
+    "config": "pqa_labeled",
+    "revision_sha": "9001f2853fb87cab8d220904e0de81ac6973b318",
+    "license": "MIT (Jin et al. 2019)",
+    "splits": {
+      "train": {
+        "rows": 1000,
+        "path": "C:\\medagentx_data\\datasets\\pubmedqa_train.jsonl"
+      }
+    },
+    "downloaded_utc": "2026-12-28T11:14:25+00:00"
+  },
+  "medmcqa": {
+    "hf_repo": "openlifescienceai/medmcqa",
+    "config": null,
+    "revision_sha": "91c6572c454088bf71b679ad90aa8dffcd0d5868",
+    "license": "Apache-2.0 (Pal et al. 2022)",
+    "splits": {
+      "train": {
+        "rows": 182822,
+        "path": "C:\\medagentx_data\\datasets\\medmcqa_train.jsonl"
+      },
+      "test": {
+        "rows": 6150,
+        "path": "C:\\medagentx_data\\datasets\\medmcqa_test.jsonl"
+      },
+      "validation": {
+        "rows": 4183,
+        "path": "C:\\medagentx_data\\datasets\\medmcqa_validation.jsonl"
+      }
+    },
+    "downloaded_utc": "2026-12-28T11:14:54+00:00"
+  },
+  "textbooks": {
+    "hf_repo": "MedRAG/textbooks",
+    "config": null,
+    "revision_sha": "9c72838920a1323ffa867467d3f7aa7b36b0f994",
+    "license": "Open textbook snippets from MedQA (MedRAG, Xiong et al. 2024)",
+    "splits": {
+      "train": {
+        "rows": 125847,
+        "path": "C:\\medagentx_data\\datasets\\textbooks_train.jsonl"
+      }
+    },
+    "downloaded_utc": "2026-12-28T11:15:12+00:00"
+  }
+}
