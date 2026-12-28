@@ -284,6 +284,7 @@ class ACMRConfig:
     use_verifier: bool = True
     hard_gate: bool = True
     early_stop: bool = True
+    force_rounds: int = 0  # probe mode for dev tuning: always run this many rounds, record every round
 
 
 class ACMRSystem(System):
@@ -381,12 +382,14 @@ class ACMRSystem(System):
                 iteration=rounds - 1, evidence_count=len(ev))
             trace.append({"round": rounds, "c_total": c_total, "action": decision.action,
                           "s_vec": round(s_vec, 3), "s_rel": round(s_rel, 3), "s_graph": round(s_graph, 3),
-                          "v_agree": round(v_agree, 3), "r_contra": round(r_contra, 3)})
+                          "v_agree": round(v_agree, 3), "r_contra": round(r_contra, 3),
+                          "choice": to_label[letter], "llm_confidence": round(probs[letter], 4)})
 
             wants_more = decision.action in ("RETRIEVE_MORE", "TARGETED_RE_RETRIEVE",
                                              "QUERY_REWRITE_RE_RETRIEVE", "RESOLVE_CONTRADICTION")
             force_more = (not cfg.early_stop) and rounds < cfg.max_rounds and decision.action not in ABSTAIN_ACTIONS
-            if (wants_more or force_more) and rounds < cfg.max_rounds:
+            probe_more = rounds < cfg.force_rounds
+            if probe_more or ((wants_more or force_more) and rounds < cfg.max_rounds):
                 g = self.llm.generate("Write one short search query (max 15 words) for a medical textbook.",
                                       f"{item.question}\nThe previous evidence was not sufficient. New search query:",
                                       max_tokens=32)

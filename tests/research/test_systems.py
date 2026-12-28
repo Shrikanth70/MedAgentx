@@ -143,3 +143,15 @@ def test_acmr_ablation_flags_change_confidence():
     base = _acmr(StubLLM(choices=["B"], sharpness=0.9), FakeRetriever(score=0.75)).answer(ITEM).meta["c_total"]
     no_graph = _acmr(StubLLM(choices=["B"], sharpness=0.9), FakeRetriever(score=0.75), use_graph=False).answer(ITEM).meta["c_total"]
     assert base != no_graph
+
+
+def test_acmr_probe_mode_records_both_rounds_even_when_router_would_stop_or_abstain():
+    # evidence irrelevant -> router abstains in round 1, but probe mode still collects round 2
+    r = FakeRetriever(score=0.2)
+    p = _acmr(StubLLM(choices=["B"], sharpness=0.5), r, force_rounds=2).answer(ITEM)
+    assert p.rounds == 2 and len(p.meta["trace"]) == 2
+    assert all("choice" in t for t in p.meta["trace"])
+    # confident case also continues
+    r = FakeRetriever(score=0.9)
+    p = _acmr(StubLLM(choices=["B", "B", "A"], sharpness=0.99), r, force_rounds=2).answer(ITEM)
+    assert p.rounds == 2
