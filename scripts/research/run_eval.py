@@ -11,6 +11,7 @@ import json
 import os
 import random
 import sys
+import time
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 
@@ -92,6 +93,8 @@ def main() -> None:
     ap.add_argument("--out-dir", default="research/evaluation_results/runs")
     ap.add_argument("--acmr-config", default="", help="JSON overrides for ACMRConfig (e.g. tuned thresholds)")
     ap.add_argument("--index", default=os.path.join(DATA, "index", "textbooks"))
+    ap.add_argument("--max-minutes", type=float, default=0.0,
+                    help="stop cleanly after the current item once this many minutes have passed (0 = no limit)")
     args = ap.parse_args()
 
     names = BASELINES if args.systems == "all" else (
@@ -106,7 +109,11 @@ def main() -> None:
     paths = {s.system_id: os.path.join(args.out_dir, f"{args.benchmark}__{args.split}__{s.system_id}.jsonl")
              for s in systems}
 
+    t_start = time.monotonic()
     for i, it in enumerate(items, 1):
+        if args.max_minutes and (time.monotonic() - t_start) / 60.0 >= args.max_minutes:
+            print(f"time box reached before item {i}; rerun the same command to resume", flush=True)
+            break
         for s in systems:
             run_system(s, [it], paths[s.system_id], seed=args.seed, log_every=10**9)
         if i % 5 == 0:

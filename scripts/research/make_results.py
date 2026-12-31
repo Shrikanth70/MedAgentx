@@ -144,7 +144,7 @@ def main() -> None:
                 if sid in b["comparisons"]:
                     macros.append(f"\\newcommand{{\\{tag}{short}P}}{{{f(b['comparisons'][sid]['p_holm'], 3)}}}")
 
-        main_rows.append(f"\\multicolumn{{9}}{{l}}{{\\textit{{{BENCH_LABEL[bench]}, $n={b['n']}$}}}}\\\\")
+        main_rows.append(f"\\textit{{{BENCH_LABEL[bench]}, $n={b['n']}$}}" + " &" * 8 + " \\\\")
         for sid, label in BASELINE_ORDER + [(ACMR_ID, "\\textbf{MedAgentX (ACMR)}")]:
             if sid not in b["systems"]:
                 continue
@@ -157,7 +157,7 @@ def main() -> None:
                 f"{s['mean_tokens']:.0f} & {'--' if p is None else f(p)} \\\\")
         main_rows.append("\\midrule")
 
-        abl_rows.append(f"\\multicolumn{{6}}{{l}}{{\\textit{{{BENCH_LABEL[bench]}, $n={b['n']}$}}}}\\\\")
+        abl_rows.append(f"\\textit{{{BENCH_LABEL[bench]}, $n={b['n']}$}}" + " &" * 5 + " \\\\")
         rows = [("Full ACMR", a)] + [(ABL_LABEL[k], v) for k, v in b["ablations"].items()]
         for label, s in rows:
             abl_rows.append(f"{label} & {pct(s['coverage'], 0)} & {pct(s['accuracy_answered'])} & "

@@ -87,3 +87,14 @@ def test_sample_items_is_deterministic_and_seed_dependent():
 def test_sample_items_caps_at_population():
     items = [Item(id=str(i), question="q", options={"A": "a"}, answer="A") for i in range(5)]
     assert len(sample_items(items, 50, seed=0)) == 5
+
+
+def test_sample_prefix_stable_when_n_grows():
+    """Extending a run from n to a larger n must keep the first n items, so finished work is reused.
+
+    Holds for the pool sizes used here (900 to 4183 items) while n stays below about 340.
+    """
+    items = [Item(id=f"i{k}", question="q", options={"A": "a", "B": "b"}, answer="A") for k in range(1273)]
+    small = [it.id for it in sample_items(items, 20, 42)]
+    for n in (40, 100, 300):
+        assert [it.id for it in sample_items(items, n, 42)][:20] == small

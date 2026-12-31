@@ -1,6 +1,7 @@
 """Embed the textbook corpus and save a FAISS index (resumable in 4096-chunk shards)."""
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import sys
@@ -20,7 +21,21 @@ SHARDS = os.path.join(DATA, "index", "shards")
 SHARD = 4096
 
 
+def contiguous_shard_starts(n_docs: int, shard_dir: str, shard: int = SHARD) -> list[int]:
+    """Start offsets of the unbroken run of finished shards beginning at 0."""
+    starts: list[int] = []
+    for s in range(0, n_docs, shard):
+        if not os.path.exists(os.path.join(shard_dir, f"{s:07d}.npy")):
+            break
+        starts.append(s)
+    return starts
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--partial", action="store_true",
+                        help="index only the finished shards (time-boxed runs)")
+    partial = parser.parse_args().partial
     os.makedirs(SHARDS, exist_ok=True)
     docs = []
     with open(SRC, encoding="utf-8") as f:
@@ -28,6 +43,12 @@ def main() -> None:
             r = json.loads(line)
             docs.append({"id": r["id"], "text": f"{r['title']}: {r['content']}"})
     print("chunks", len(docs), flush=True)
+    if partial:
+        starts = contiguous_shard_starts(len(docs), SHARDS)
+        if not starts:
+            sys.exit(f"--partial: no finished shards found in {SHARDS}")
+        docs = docs[: min(len(docs), starts[-1] + SHARD)]
+        print("partial index over", len(docs), "chunks", flush=True)
     emb = Embedder()
     t0 = time.time()
     for s in range(0, len(docs), SHARD):
@@ -41,8 +62,9 @@ def main() -> None:
     vecs = np.concatenate([np.load(os.path.join(SHARDS, f"{s:07d}.npy")) for s in range(0, len(docs), SHARD)])
     assert len(vecs) == len(docs)
     DenseIndex(emb, vecs, docs).save(OUT)
-    with open(os.path.join(OUT, "meta.json"), "w") as f:
-        json.dump({"embedding_model": DEFAULT_MODEL, "chunks": len(docs), "dim": int(vecs.shape[1])}, f)
+    with open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8") as f:
+        json.dump({"embedding_model": DEFAULT_MODEL, "chunks": len(docs), "dim": int(vecs.shape[1]),
+                   "partial": partial, "titles": sorted({d["text"].split(":", 1)[0] for d in docs})}, f)
     print("saved", OUT, flush=True)
 
 
