@@ -10,13 +10,18 @@ QUERY_PREFIX = "Represent this sentence for searching relevant passages: "
 
 
 class Embedder:
-    def __init__(self, model_name: str = DEFAULT_MODEL, batch_size: int = 64):
+    def __init__(self, model_name: str = DEFAULT_MODEL, batch_size: int = 64, device: str | None = None):
         os.environ.setdefault("HF_HOME", os.path.join(os.environ.get("MEDX_DATA_DIR", r"C:\medagentx_data"), "hf"))
+        import torch
         from sentence_transformers import SentenceTransformer
+
+        # CPU unless a GPU is present (cloud runs). MEDX_DEVICE overrides.
+        device = device or os.environ.get("MEDX_DEVICE") or ("cuda" if torch.cuda.is_available() else "cpu")
 
         self.model_name = model_name
         self.batch_size = batch_size
-        self.model = SentenceTransformer(model_name, device="cpu")
+        self.device = device
+        self.model = SentenceTransformer(model_name, device=device)
         self.model.max_seq_length = 256
 
     def encode(self, texts: list[str], show_progress: bool = False) -> np.ndarray:
