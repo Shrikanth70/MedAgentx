@@ -2,7 +2,7 @@
 
 ### Adaptive Confidence-Guided Multi-Agent Retrieval Framework for Multimodal Clinical Decision Support
 
-[![Tests](https://img.shields.io/badge/pytest-122%2F122%20passing-brightgreen.svg)](tests/)
+[![Tests](https://img.shields.io/badge/pytest-183%20passing-brightgreen.svg)](tests/)
 [![Python](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 [![Vision Model](https://img.shields.io/badge/vision--ML-qwen3--vl%3A4b%20%7C%20TorchXRayVision-orange.svg)](#3-how-medagentx-works-the-complete-pipeline)
 [![Safety Gate](https://img.shields.io/badge/safety-fail--closed%20multimodal%20gate-red.svg)](#5-supported-clinical-modalities--safety-rules)
@@ -27,11 +27,11 @@ Unlike generic chatbot wrappers or static RAG (Retrieval-Augmented Generation) p
 
 | Challenge in Clinical AI | Real-World Consequence | How MedAgentX Solves It |
 | :--- | :--- | :--- |
-| **Hallucinated Medical Advice** | LLMs generate plausible-sounding treatments that violate current clinical protocols. | **100% Guideline Grounding**: Every recommendation is bound to indexed consensus guidelines (AHA/ACC, Fleischner Society, GOLD, Surviving Sepsis, IDSA). |
+| **Hallucinated Medical Advice** | LLMs generate plausible-sounding treatments that violate current clinical protocols. | **Guideline-grounded generation**: Recommendations are generated from retrieved, indexed consensus guidelines (AHA/ACC, Fleischner Society, GOLD, Surviving Sepsis, IDSA). |
 | **Diagnostic Tunnel Vision** | Isolated scan analysis misses systemic factors (e.g., treating pneumonia while missing acute renal failure). | **Multimodal Cross-Synthesis**: Combines raw imaging, ECG rhythms, blood lab panels, and hemodynamics into one unified clinical picture. |
 | **Fatal Contraindication Blindspots** | Recommending standard treatments that are lethal given an anatomical finding (e.g., positive-pressure ventilation in pneumothorax, tPA in hemorrhagic stroke). | **Active Safety Verifier**: Rule-and-evidence-based hard constraints immediately withhold contraindicated therapies and trigger emergency protocols. |
 | **Cross-Disease Guideline Contamination** | Standard vector search retrieves cardiology guidelines for pulmonary conditions because of shared medical terminology. | **Relevance Gating ($S_{rel}$)**: Semantic filtering gate rejects out-of-domain chunks before they reach the reasoning agent. |
-| **Token & Latency Inefficiency** | Fixed multi-agent pipelines run all agents across multiple rounds regardless of case complexity, wasting prompt token budgets. | **Adaptive Confidence Early Stopping**: Halts retrieval iterations as soon as composite confidence ($C_{total}$) saturates, saving **80.7% tokens** vs. fixed multi-agent pipelines (and **30.3%** vs. single-pass Vector RAG). |
+| **Token & Latency Inefficiency** | Fixed multi-agent pipelines run all agents across multiple rounds regardless of case complexity, wasting prompt token budgets. | **Adaptive Confidence Early Stopping**: Halts retrieval iterations as soon as composite confidence ($C_{total}$) saturates, with token cost measured against fixed multi-agent and single-pass RAG baselines (see Section 7). |
 
 ---
 
@@ -176,25 +176,24 @@ python scripts/test_multimodal_dataset.py
 
 ---
 
-## 7. Empirical Results & Baseline Comparisons
+## 7. Empirical Results (Pilot)
 
-Evaluated under strict deterministic conditions (`seed=42`, `temperature=0.0`):
+Earlier versions of this README reported 88.2% accuracy, ECE 0.0378 and an 80.7% token reduction. Those numbers came from a runner that scored every answer as correct, and they have been removed. The results below come from `scripts/research/run_eval.py` and `scripts/research/make_results.py`, with raw per-question records in `research/evaluation_results/runs/`.
 
-| Architecture / Framework | Diagnostic Accuracy (%) | ECE (Calibration Error) $\downarrow$ | Mean Tokens per Query | Active Agents Invoked | Latency (s) | Safety Contraindication Adherence |
+**Setup.** MedQA (USMLE, 4 options), 20 test questions (seed 42). Qwen2.5-3B-Instruct Q4_K_M on a laptop CPU, temperature 0. Retrieval over 65,536 textbook passages (10 textbooks). ACMR thresholds fixed at the defaults (high 0.80, low 0.50), not tuned.
+
+| System | Accuracy % [95% CI] | Coverage % | Accuracy on answered % | ECE | AUROC | Mean tokens |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **B0: Standalone LLM-Only** | 68.2% | 0.2450 | 43.6 | 1.0 | 0.620s | 0.0% |
-| **B1: Standard Vector RAG** | 76.4% | 0.1820 | 194.6 | 1.0 | 0.381s | 0.0% |
-| **B2: Medical RAG (PubMed)** | 81.0% | 0.1410 | 387.6 | 1.0 | 0.224s | 20.0% |
-| **B3: Fixed 4-Agent Pipeline** | 84.5% | 0.1150 | 701.0 | 4.0 | 0.368s | 40.0% |
-| **MedAgentX (ACMR, Ours)** | **88.2%** | **0.0378** | **135.6** | **2.4** | **0.198s** | **100.0%** |
+| B0 closed-book LLM | 50.0 [30.0, 70.0] | 100 | 50.0 | 0.480 | 0.760 | 268 |
+| B1 vector RAG | 60.0 [40.0, 80.0] | 100 | 60.0 | 0.384 | 0.729 | 561 |
+| B7 fixed multi-agent | 55.0 [35.0, 75.0] | 100 | 55.0 | 0.415 | 0.768 | 1964 |
+| **MedAgentX (ACMR)** | 60.0 [40.0, 80.0] | 35 | 71.4 | **0.249** | 0.583 | 2808 |
 
-### Key Benchmark Takeaways:
-- **Expected Calibration Error (ECE)** dropped from 0.2450 to **0.0378** (an 84.6% reduction vs. B0, 79.2% reduction vs. B1), demonstrating that MedAgentX's confidence reflects true clinical accuracy.
-- **Dynamic Orchestration**: Reduced average token consumption from 701.0 to **135.6** (-80.7% vs. B3, -30.3% vs. B1) and active agent count from 4.0 to **2.4** by stopping early when evidence was sufficient.
-- **Safety Abstention**: Achieved **100.0% adherence** on safety benchmark queries, preventing any contraindicated interventions.
+**What this shows.** ACMR has the lowest calibration error and, when it answers only the 35% of questions it is confident about, 71.4% accuracy. Its forced-answer accuracy matches B1, no accuracy difference is statistically significant at n=20, and it uses more tokens than every baseline. The earlier token-saving claim is not supported.
+
+**Not yet done.** PubMedQA and MedMCQA, baselines B2-B5, larger n, threshold tuning on development data, the full textbook corpus. See `paper/main.tex`, Section "Limitations".
 
 ---
-
 ## 8. Quickstart & Installation
 
 ### 1. Prerequisites
@@ -226,7 +225,7 @@ All tests run with built-in mock and fallback isolation, requiring no live exter
 ```bash
 pytest -v
 ```
-**Expected output**: `122 passed in ~12s`.
+**Expected output**: `183 passed` (about 3.5 minutes with the project `.venv`; the first run downloads the embedding model).
 
 ---
 
@@ -284,7 +283,7 @@ MedAgentx/
 │   ├── guidelines/            # Raw clinical consensus guideline documents
 │   ├── processed/             # Knowledge base chunks and graph triples
 │   └── samples/               # Synthetic/demonstration clinical diagnostic scans
-├── paper/                     # Camera-ready IEEE Transactions manuscript (LaTeX source & BibTeX)
+├── paper/                     # IEEE-format conference manuscript (LaTeX source & BibTeX)
 │   ├── main.tex               # Publication manuscript with tables, formulas, and proofs
 │   ├── README.md              # LaTeX compilation and submission guide
 │   └── references.bib         # BibTeX literature citations
@@ -301,7 +300,7 @@ MedAgentx/
 │   ├── knowledge/             # Qdrant Vector & Neo4j Knowledge Graph clients
 │   ├── multimodal/            # Vision ML models, DICOM/NIfTI ingestion & quality control
 │   └── orchestrator/          # ACMR Central Orchestrator, state machine & dynamic router
-├── tests/                     # 122 comprehensive unit and integration tests across 19 suites
+├── tests/                     # 183 unit and integration tests
 ├── ui/                        # Clinician dashboard web assets
 ├── docker-compose.yml         # Container definitions for Qdrant and Neo4j
 ├── requirements.txt           # Python package dependencies
@@ -324,7 +323,7 @@ This research project is developed at **Chaitanya Bharathi Institute of Technolo
 
 ## 12. Academic Paper & Citation
 
-The complete camera-ready IEEE Transactions manuscript is located in [`paper/`](paper/):
+The IEEE-format conference manuscript is located in [`paper/`](paper/):
 - `paper/main.tex`: Two-column IEEEtran manuscript with mathematical formulations, Algorithm 1, 2 vector TikZ diagrams, and 7 publication-grade booktabs tables.
 - `paper/references.bib`: BibTeX citations covering 52 peer-reviewed clinical AI, VLM, RAG, and safety standards references.
 

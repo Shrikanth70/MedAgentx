@@ -1,0 +1,235 @@
+{
+  "model": "torchxrayvision densenet121-res224-chex (CheXpert only)",
+  "data": "NIH ChestX-ray14, official test split, parquet shard 0 (resized 300px)",
+  "n_images": 1500,
+  "qc_rejected": 5,
+  "dev": 375,
+  "test": 1125,
+  "band": 0.05,
+  "findings": {
+    "Pneumothorax": {
+      "n_test": 1122,
+      "n_pos": 101,
+      "n_neg": 1021,
+      "auroc": 0.5549984969113952,
+      "auroc_ci": [
+        0.49202430920684526,
+        0.6113727565322171
+      ],
+      "threshold_from_dev": 0.2347184121608734,
+      "operating_point": {
+        "tp": 54,
+        "fn": 47,
+        "tn": 519,
+        "fp": 502,
+        "sensitivity": 0.5346534653465347,
+        "specificity": 0.5083251714005876,
+        "sens_ci": [
+          0.4378967065076091,
+          0.6288707734062825
+        ],
+        "spec_ci": [
+          0.4776863308698267,
+          0.5389016007099094
+        ]
+      },
+      "fail_closed_deferral": {
+        "coverage": 0.8404634581105169,
+        "deferred": 179,
+        "accuracy_decided": 0.5058324496288441
+      }
+    },
+    "Pneumonia": {
+      "n_test": 1122,
+      "n_pos": 29,
+      "n_neg": 1093,
+      "auroc": 0.5527336971953182,
+      "auroc_ci": [
+        0.45024806566099956,
+        0.6491102484904138
+      ],
+      "threshold_from_dev": 0.5225873589515686,
+      "operating_point": {
+        "tp": 20,
+        "fn": 9,
+        "tn": 422,
+        "fp": 671,
+        "sensitivity": 0.6896551724137931,
+        "specificity": 0.38609332113449224,
+        "sens_ci": [
+          0.5076986562257293,
+          0.8272438333804424
+        ],
+        "spec_ci": [
+          0.3576774883389549,
+          0.41530702279179404
+        ]
+      },
+      "fail_closed_deferral": {
+        "coverage": 0.803030303030303,
+        "deferred": 221,
+        "accuracy_decided": 0.39844617092119866
+      }
+    },
+    "Edema": {
+      "n_test": 1122,
+      "n_pos": 34,
+      "n_neg": 1088,
+      "auroc": 0.7734915657439446,
+      "auroc_ci": [
+        0.6983697709354725,
+        0.847403645901168
+      ],
+      "threshold_from_dev": 0.8282577991485596,
+      "operating_point": {
+        "tp": 25,
+        "fn": 9,
+        "tn": 652,
+        "fp": 436,
+        "sensitivity": 0.7352941176470589,
+        "specificity": 0.5992647058823529,
+        "sens_ci": [
+          0.5688285857931482,
+          0.8539880939281604
+        ],
+        "spec_ci": [
+          0.5698459441661268,
+          0.6279849755548685
+        ]
+      },
+      "fail_closed_deferral": {
+        "coverage": 0.7308377896613191,
+        "deferred": 302,
+        "accuracy_decided": 0.6853658536585366
+      }
+    },
+    "Effusion": {
+      "n_test": 1122,
+      "n_pos": 185,
+      "n_neg": 937,
+      "auroc": 0.6368167527185671,
+      "auroc_ci": [
+        0.5963145187864521,
+        0.6734655501794573
+      ],
+      "threshold_from_dev": 0.9034479260444641,
+      "operating_point": {
+        "tp": 90,
+        "fn": 95,
+        "tn": 639,
+        "fp": 298,
+        "sensitivity": 0.4864864864864865,
+        "specificity": 0.6819637139807898,
+        "sens_ci": [
+          0.41547378410632113,
+          0.5580489792231925
+        ],
+        "spec_ci": [
+          0.6514531328810269,
+          0.7109883781525801
+        ]
+      },
+      "fail_closed_deferral": {
+        "coverage": 0.750445632798574,
+        "deferred": 280,
+        "accuracy_decided": 0.7161520190023754
+      }
+    },
+    "Cardiomegaly": {
+      "n_test": 1122,
+      "n_pos": 111,
+      "n_neg": 1011,
+      "auroc": 0.6816326712469145,
+      "auroc_ci": [
+        0.627248297399753,
+        0.7256687509867591
+      ],
+      "threshold_from_dev": 0.9749137759208679,
+      "operating_point": {
+        "tp": 26,
+        "fn": 85,
+        "tn": 877,
+        "fp": 134,
+        "sensitivity": 0.23423423423423423,
+        "specificity": 0.8674579624134521,
+        "sens_ci": [
+          0.16515665101084626,
+          0.32109160310629814
+        ],
+        "spec_ci": [
+          0.8451589969903505,
+          0.8869750654266909
+        ]
+      },
+      "fail_closed_deferral": {
+        "coverage": 0.6684491978609626,
+        "deferred": 372,
+        "accuracy_decided": 0.932
+      }
+    },
+    "Consolidation": {
+      "n_test": 1122,
+      "n_pos": 82,
+      "n_neg": 1040,
+      "auroc": 0.6519113508442778,
+      "auroc_ci": [
+        0.5954461457510188,
+        0.7019078906509603
+      ],
+      "threshold_from_dev": 0.796560525894165,
+      "operating_point": {
+        "tp": 42,
+        "fn": 40,
+        "tn": 732,
+        "fp": 308,
+        "sensitivity": 0.5121951219512195,
+        "specificity": 0.7038461538461539,
+        "sens_ci": [
+          0.4059077230770538,
+          0.6173910421823492
+        ],
+        "spec_ci": [
+          0.6753890958289421,
+          0.7308028563995206
+        ]
+      },
+      "fail_closed_deferral": {
+        "coverage": 0.8654188948306596,
+        "deferred": 151,
+        "accuracy_decided": 0.7188465499485067
+      }
+    },
+    "Atelectasis": {
+      "n_test": 1122,
+      "n_pos": 143,
+      "n_neg": 979,
+      "auroc": 0.4977749523204068,
+      "auroc_ci": [
+        0.45239168680586467,
+        0.5421449108552786
+      ],
+      "threshold_from_dev": 0.8418328762054443,
+      "operating_point": {
+        "tp": 73,
+        "fn": 70,
+        "tn": 515,
+        "fp": 464,
+        "sensitivity": 0.5104895104895105,
+        "specificity": 0.526046986721144,
+        "sens_ci": [
+          0.42936125644056466,
+          0.5910689410176693
+        ],
+        "spec_ci": [
+          0.4947283670118925,
+          0.5571619959140366
+        ]
+      },
+      "fail_closed_deferral": {
+        "coverage": 0.7762923351158645,
+        "deferred": 251,
+        "accuracy_decided": 0.5350172215843858
+      }
+    }
+  }
+}
