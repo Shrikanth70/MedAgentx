@@ -74,20 +74,20 @@ pip install -q sentence-transformers faiss-cpu structlog pydantic pydantic-setti
 
 add(BASH, """
 set -e
-# Build llama.cpp's llama-server with CUDA for the T4 (compute capability 7.5). About 10 minutes the first time,
-# then it is cached on Drive.
+# Build llama.cpp's llama-server with CUDA for the T4 (compute capability 7.5), cached on Drive afterwards.
+# The FlashAttention CUDA kernels are the slowest part to compile and are not needed here, so they are off.
+# Output is streamed so you can see progress. Re-running resumes the build instead of restarting it.
 if [ ! -x "$MEDX_DATA_DIR/llama/llama-server" ]; then
-  rm -rf /content/llama.cpp
-  git clone -q --depth 1 https://github.com/ggml-org/llama.cpp /content/llama.cpp
+  [ -d /content/llama.cpp ] || git clone -q --depth 1 https://github.com/ggml-org/llama.cpp /content/llama.cpp
   cd /content/llama.cpp
-  cmake -B build -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75 -DLLAMA_CURL=OFF -DBUILD_SHARED_LIBS=OFF > /dev/null
-  cmake --build build --config Release -j 4 --target llama-server 2>&1 | tail -n 3
+  cmake -B build -DGGML_CUDA=ON -DGGML_CUDA_FA=OFF -DCMAKE_CUDA_ARCHITECTURES=75 -DLLAMA_CURL=OFF \\
+        -DBUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release > /dev/null
+  time cmake --build build --config Release -j "$(nproc)" --target llama-server
   mkdir -p "$MEDX_DATA_DIR/llama"
   cp build/bin/llama-server "$MEDX_DATA_DIR/llama/"
 fi
 "$MEDX_DATA_DIR/llama/llama-server" --version 2>&1 | head -n 3
 """)
-
 add(CODE, """
 # Same model file as the laptop pilot (Qwen2.5-3B-Instruct, Q4_K_M). The hash must match exactly.
 import hashlib
